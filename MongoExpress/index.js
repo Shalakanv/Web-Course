@@ -32,13 +32,17 @@ app.get("/chats",async (req,res)=>{
 })
 
 // New Route   
-app.get("/chats/new",(req,res)=>{
-    throw new ExpressError(404,"Page not found");
+// app.get("/chats/new",(req,res)=>{
+//     throw new ExpressError(404,"Page not found");
+//     res.render("new.ejs");
+// });
+
+app.get("/chats/new",asyncWrap(async(req,res)=>{
     res.render("new.ejs");
-});
+}));
 
 // create route
-app.post("/chats",(req,res)=>{
+app.post("/chats",asyncWrap(async(req,res)=>{
     let {from,to,msg} = req.body;
     let newChat = new Chat({
         from: from,
@@ -55,17 +59,24 @@ app.post("/chats",(req,res)=>{
             console.error(err);
         });
     res.redirect("/chats");
-});
+}));
+
+function asyncWrap(fn){
+    return function(req,res,next){
+        fn(req,res,next).catch((err)=>next(err));   
+    };
+}
 
 // new - show route
-app.get("/chats/:id",async(req,res,next)=>{
+app.get("/chats/:id",asyncWrap(async(req,res,next)=>{
     let{id} = req.params;
     let chat = await Chat.findById(id);
-    if(!chat){
-        next(new ExpressError(404,"Chat not found"));
+       if (!chat) {
+        res.send("Chat not found!");
+    } else {
+        res.render("edit.ejs", { chat });
     }
-    res.render("edit.ejs",{chat});
-});
+}));
 
 // edit route
 app.get("/chats/:id/edit",async (req,res)=>{
@@ -98,6 +109,20 @@ app.delete("/chats/:id",async (req,res)=>{
 
 app.get('/',(req,res)=>{    
     res.send("Hello World");
+});
+
+const handleValidationError = (err) => {
+    console.log("This was a validation error.Please check the data you are sending.");
+    console.dir(err.message);
+    return err;
+}
+
+app.use((err,req,res,next)=>{
+    console.log(err.name);
+    if(err.name === "ValidationError"){
+        err = handleValidationError(err);
+    }
+    next(err);
 });
 
 // Error handling middleware
