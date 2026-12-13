@@ -26,27 +26,48 @@ const customerSchema = new Schema({
     ],
 });
 
+// customerSchema.pre("findOneAndDelete", async()=>{
+//     console.log("Pre MIDDLEWARE");
+// });
+
+customerSchema.post("findOneAndDelete", async(data)=>{
+    if(data.orders.length){ 
+        let res = await Order.deleteMany({_id: {$in: data.orders}});
+        console.log(res);
+    }
+});
+
+
 // order model
 const Order = mongoose.model("Order",orderSchema);
 // customer model
 const Customer = mongoose.model("Customer",customerSchema);
 
 const addCustomers = async() =>{
-    let cust1 = new Customer({
-        name: "Pearl V Puri",
+    let cust2 = new Customer({
+        name: "Allu Arjun",
     });
 
-    let order1 = await Order.findOne({item: "Chips"});
-    let order2 = await Order.findOne({item: "Coffee"});
+    let order = new Order({
+        item: "Burger",
+        price: 250,
+    });
+    
+    cust2.orders.push(order);
 
-    cust1.orders.push(order1);
-    cust1.orders.push(order2);
-
-    let result = await cust1.save();
-    console.log(result);
+    await order.save();
+    await cust2.save();
+    
+    console.log("Added new customer");
 };
 
-addCustomers();
+const delCust = async()=>{
+    let data = await Customer.findByIdAndDelete('6b1ed698e34fea657215f316');
+    console.log(data);
+}
+
+// addCustomers();
+delCust();
 
 // const addOrders = async() =>{
 //     let res = await Order.insertMany([
